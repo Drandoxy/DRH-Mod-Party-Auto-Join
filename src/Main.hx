@@ -37,11 +37,24 @@ class Main extends Mod {
 
 	/**
 	 * ERROR 105 comes while the leader is still on the victory page of a finished dungeon: it cannot be entered,
-	 * and their next game does not exist yet. Nothing is shown: the join is tried again every 3 s, for as long as
-	 * it takes, until the leader's next game can be entered.
+	 * and their next game does not exist yet. Nothing is shown: the join is tried again every 2 s (at once when
+	 * the leader's presence changes) for up to 10 s; only then the error.
 	 */
 	static inline var FINISHED_CODE = 105;
-	static inline var FINISHED_WAIT = 3000;
+	static inline var FINISHED_WAIT = 2000;
+	static inline var FINISHED_LIMIT = 10000;
+
+	/**
+	 * After the leader leaves the results screen, their next game exists once their presence changes (it drops
+	 * to 0 while they load and comes back; seen 0.6-1.6 s after they leave). Joining waits for that change, at
+	 * most PRESENCE_WAIT, instead of asking the server too early (ERROR 105). The presence is read every 100 ms
+	 * meanwhile. awaitEpoch is -1 when not waiting; resultsEpoch is the presence epoch when the results opened.
+	 */
+	static inline var PRESENCE_WAIT = 10000;
+
+	var awaitEpoch = -1;
+	var awaitSince = 0;
+	var resultsEpoch = -1;
 	var returningWithLeader = false;
 	var rewardsReadySince = -1;
 	var rewardHoldStarted = -1;
@@ -563,11 +576,15 @@ class Main extends Mod {
 		}
 		var scene = facade.mainStateMachine.currentStateName;
 		// In a dungeon: the last join worked, so the next automatic retry starts from the short wait again.
-		if (scene == "RunState") {
+		if (scene == "RunState" && summary == null && !joining) {
 			autoRetries = 0;
 			quietFails = 0;
 			firstFailAt = 0;
 		}
+		if (summary == null)
+			resultsEpoch = -1;
+		else if (resultsEpoch < 0)
+			resultsEpoch = presenceEpoch;
 		if (scene == "TownState" && lastScene != "TownState") {
 			returningWithLeader = false;
 			returningForOffline = false;
@@ -581,6 +598,7 @@ class Main extends Mod {
 			sharedNode = 0;
 			policy.reset();
 			nextPresence = 0;
+			awaitEpoch = -1;
 		}
 		lastScene = scene;
 		if (scene == "TownState")
@@ -638,7 +656,8 @@ class Main extends Mod {
 		lock.apply(summary, waiting);
 		if (now >= nextPresence) {
 			// Presence is a local cache; check it often while auto following so a move is acted on at once.
-			nextPresence = now + (leaveWithLeader != null && leaveWithLeader.value ? 250 : 1000);
+			var quick = summary != null || awaitEpoch >= 0;
+			nextPresence = now + (quick ? 100 : (leaveWithLeader != null && leaveWithLeader.value ? 250 : 1000));
 
 			poll(false);
 		}
@@ -657,6 +676,8 @@ class Main extends Mod {
 			return;
 		leaderDepartureSeen = true;
 		policy.nextAttempt = Math.max(policy.nextAttempt, Lib.getTimer() + 1500);
+		awaitEpoch = resultsEpoch >= 0 ? resultsEpoch : presenceEpoch;
+		awaitSince = Lib.getTimer();
 		note("Leader left the results session; following their next joinable game, including the same dungeon.");
 	}
 
@@ -913,6 +934,15 @@ class Main extends Mod {
 			&& leaderInfo.isOnline(), node, Std.int(currentNode), here(state.leader) != null, skipGrace ? false : transition, leaderMoved)) {
 			movedDuringJoin = false;
 			leaderDepartureSeen = true;
+			// Their next game exists once their presence changed (and is not 0): wait for it, at most PRESENCE_WAIT.
+			if (awaitEpoch >= 0 && (presenceEpoch == awaitEpoch || node <= 0) && Lib.getTimer() - awaitSince < PRESENCE_WAIT) {
+				status = "Waiting for the leader's next game";
+				return;
+			}
+			if (awaitEpoch >= 0)
+				note("Auto follow: leader's presence " + (presenceEpoch != awaitEpoch ? "changed" : "unchanged") + " "
+					+ (Lib.getTimer() - awaitSince) + " ms after they left the results");
+			awaitEpoch = -1;
 			// A new leader move is never held back by the retry backoff of an earlier attempt.
 			if (Lib.getTimer() >= policy.nextAttempt || attemptEpoch != presenceEpoch) {
 				note(inRun ? ["Auto follow: leader left this dungeon, node " + node, "here node " + Std.int(currentNode), "moved " + leaderMovedSinceHere].join(" ")
@@ -1242,7 +1272,7 @@ class Main extends Mod {
 		var now = Lib.getTimer();
 		if (quietFails == 0)
 			firstFailAt = now;
-		var finished = code == FINISHED_CODE;
+		var finished = code == FINISHED_CODE && now - firstFailAt < FINISHED_LIMIT;
 		if (quietFails < QUIET_RETRIES || finished) {
 			quietFails++;
 			var wait = finished ? FINISHED_WAIT : QUIET_WAIT;

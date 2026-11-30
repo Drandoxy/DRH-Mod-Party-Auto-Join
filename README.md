@@ -75,6 +75,11 @@ Upgrading from the previous mod ID: disable or remove the old Party Time Auto Ga
 ## Changes since 0.1.92
 
 - Joining a leader who is still on the victory page of a finished dungeon (the server answers ERROR 105) no longer shows the "Retry joining?" popup. Nothing is shown: the mod simply tries again every 3 seconds until the leader leaves the victory page and their next game can be entered.
+
+## Changes since 0.1.93
+
+- After the leader leaves the results screen, the mod now waits until the leader's next game exists (their presence changes, usually within 2 seconds) before joining, checking every 0.1 seconds. Joining too early is what caused ERROR 105.
+- After an ERROR 105 the join is tried again every 2 seconds (at once when the leader's presence changes) for up to 10 seconds, without any popup. Only then the "Could not join the leader's game" message appears.
 - Other failed joins are retried quietly 3 times, 2 seconds apart, first. Only then the popup appears, saying how long and how many tries it could not join for, with the last error.
 
 ## License and credits
