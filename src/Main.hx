@@ -25,6 +25,23 @@ class Main extends Mod {
 	var autoRetry:mods.api.settings.Flag;
 	/** Failed joins in a row while retrying automatically, for a longer wait each time. */
 	var autoRetries = 0;
+	/**
+	 * Failed joins retried quietly (no popup) before the retry popup or the automatic retry delay, and when the
+	 * first of them failed. The server refuses a join (for example ERROR 105) while the leader's game is between
+	 * runs; a few seconds later the same request is accepted.
+	 */
+	var quietFails = 0;
+	var firstFailAt = 0;
+	static inline var QUIET_RETRIES = 3;
+	static inline var QUIET_WAIT = 2000;
+
+	/**
+	 * ERROR 105 comes while the leader is still on the victory page of a finished dungeon: it cannot be entered,
+	 * and their next game does not exist yet. Nothing is shown: the join is tried again every 3 s, for as long as
+	 * it takes, until the leader's next game can be entered.
+	 */
+	static inline var FINISHED_CODE = 105;
+	static inline var FINISHED_WAIT = 3000;
 	var returningWithLeader = false;
 	var rewardsReadySince = -1;
 	var rewardHoldStarted = -1;
@@ -546,8 +563,11 @@ class Main extends Mod {
 		}
 		var scene = facade.mainStateMachine.currentStateName;
 		// In a dungeon: the last join worked, so the next automatic retry starts from the short wait again.
-		if (scene == "RunState")
+		if (scene == "RunState") {
 			autoRetries = 0;
+			quietFails = 0;
+			firstFailAt = 0;
+		}
 		if (scene == "TownState" && lastScene != "TownState") {
 			returningWithLeader = false;
 			returningForOffline = false;
@@ -1204,10 +1224,10 @@ class Main extends Mod {
 			return;
 		var code = Std.int(Read.number(event, "errorCode"));
 		var message = Locale.getError(code);
-		showJoinError(message + " (" + code + ")");
+		showJoinError(message + " (" + code + ")", code);
 	}
 
-	function showJoinError(message:String):Void {
+	function showJoinError(message:String, code:Int = 0):Void {
 		errorHook.restore();
 		joining = false;
 		joinEnteredLoading = false;
@@ -1218,6 +1238,30 @@ class Main extends Mod {
 		lastError = message;
 		if (retryPopup != null)
 			return;
+		// The first failures are retried quietly every 2 s; only then the popup (or the automatic retry delay).
+		var now = Lib.getTimer();
+		if (quietFails == 0)
+			firstFailAt = now;
+		var finished = code == FINISHED_CODE;
+		if (quietFails < QUIET_RETRIES || finished) {
+			quietFails++;
+			var wait = finished ? FINISHED_WAIT : QUIET_WAIT;
+			retryPaused = false;
+			status = finished ? "Waiting for the leader's next game (try " + quietFails + ")" : "Join failed, retrying (" + quietFails + "/" + QUIET_RETRIES + ")";
+			policy.nextAttempt = now + wait;
+			policy.dismissed = "";
+			ctx.log("join failed (" + message + "), quiet retry " + quietFails + " in " + Math.round(wait / 1000) + " s"
+				+ (finished ? " (leader's dungeon finished, waiting for their next game)" : ""));
+			if (facade.mainStateMachine.currentStateName == "LoadingScreenState")
+				facade.mainStateMachine.enterReloadTownState(true);
+			return;
+		}
+		var seconds = Math.round((now - firstFailAt) / 1000);
+		var tries = quietFails + 1;
+		quietFails = 0;
+		firstFailAt = 0;
+		message = "Could not join the leader's game for " + seconds + " seconds, after " + tries + " tries.\nLast error: " + message;
+		lastError = message;
 		if (autoRetry != null && autoRetry.value) {
 			// Same as answering Yes, after 5 s, then 10, 20, up to 60 s while it keeps failing.
 			autoRetries++;

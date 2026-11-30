@@ -72,6 +72,11 @@ Upgrading from the previous mod ID: disable or remove the old Party Time Auto Ga
 - With no weapon equipped, the game refuses to enter a dungeon. The mod now shows one notice saying so and waits, instead of retrying silently several times a second.
 - Errors that were silently ignored (an unreadable saved party file, a failed friend lookup for the Party + button) are now written to the game log. A missing party file on first use is normal and not reported.
 
+## Changes since 0.1.92
+
+- Joining a leader who is still on the victory page of a finished dungeon (the server answers ERROR 105) no longer shows the "Retry joining?" popup. Nothing is shown: the mod simply tries again every 3 seconds until the leader leaves the victory page and their next game can be entered.
+- Other failed joins are retried quietly 3 times, 2 seconds apart, first. Only then the popup appears, saying how long and how many tries it could not join for, with the last error.
+
 ## License and credits
 
 Licensed under GPL-3.0; see [LICENSE](LICENSE).
