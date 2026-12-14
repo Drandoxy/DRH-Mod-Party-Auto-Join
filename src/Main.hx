@@ -118,6 +118,7 @@ class Main extends Mod {
 	var promptKey = "";
 	var lastError = "";
 	var status = "";
+	var resultsStatus = "";
 
 	override public function init(context:Context):Void {
 		ctx = context;
@@ -661,6 +662,13 @@ class Main extends Mod {
 
 			poll(false);
 		}
+		// On the results screen, each status change is logged: a stuck report then shows what it waited for.
+		if (summary == null)
+			resultsStatus = "";
+		else if (status != resultsStatus) {
+			resultsStatus = status;
+			note("Results: " + (status == "" ? "idle" : status));
+		}
 
 		refreshRows();
 	}
@@ -686,6 +694,14 @@ class Main extends Mod {
 			rewardHoldStarted = Lib.getTimer();
 			rewardsReadySince = -1;
 		}
+	}
+
+	/** Whether a popup or the settings window is open on top in town. */
+	function townWindowOpen():Bool {
+		if (facade.mainStateMachine.currentStateName != "TownState")
+			return false;
+		var layer:String = facade.menuNavigationController.getTopUILayer();
+		return layer != null && (layer.indexOf("POPUP") >= 0 || layer == "SETTINGS_MENU");
 	}
 
 	function holdForRewards():Bool {
@@ -722,26 +738,8 @@ class Main extends Mod {
 		return true;
 	}
 
-	function poll(force:Bool):Void {
-		var waitHere = waitInDungeon != null && waitInDungeon.value;
-		var followingEverywhere = leaveWithLeader != null && leaveWithLeader.value && state.leader > 0 && state.leader != facade.accountId;
-		if (FollowPolicy.waitingCurrent(facade.mainStateMachine.currentStateName == "RunState", waitHere, summary != null, followingEverywhere)) {
-			leaderOfflineAt = leaderMissingSince = -1;
-			policy.reset();
-			status = "Waiting for friend - no time limit";
-			return;
-		}
-		if (manualOnly) {
-			return;
-		}
-		if (holdForRewards()) {
-			return;
-		}
-		if (state.leader <= 0 || state.leader == facade.accountId) {
-			leaderNode = 0;
-			panel.ask(false);
-			return;
-		}
+	/** Reads the leader's dungeon from presence; every change is a new presence epoch. Returns the node. */
+	function trackLeaderNode():Int {
 		var presence = facade.mDistributedObjectManager == null ? null : facade.mDistributedObjectManager.mPresenceManager;
 		var node = presence == null ? 0 : Std.int(presence.InDungeonId(state.leader));
 		if (node != lastNode) {
@@ -757,6 +755,34 @@ class Main extends Mod {
 			panel.ask(false);
 		}
 		leaderNode = node;
+		return node;
+	}
+
+	function poll(force:Bool):Void {
+		var waitHere = waitInDungeon != null && waitInDungeon.value;
+		var followingEverywhere = leaveWithLeader != null && leaveWithLeader.value && state.leader > 0 && state.leader != facade.accountId;
+		if (FollowPolicy.waitingCurrent(facade.mainStateMachine.currentStateName == "RunState", waitHere, summary != null, followingEverywhere)) {
+			leaderOfflineAt = leaderMissingSince = -1;
+			policy.reset();
+			status = "Waiting for friend - no time limit";
+			return;
+		}
+		if (manualOnly) {
+			return;
+		}
+		// Keep reading the leader's presence while the rewards hold: a leader who goes to town and back
+		// into the same dungeon during it would otherwise look unmoved, and the results would never be left.
+		if (state.leader > 0 && state.leader != facade.accountId)
+			trackLeaderNode();
+		if (holdForRewards()) {
+			return;
+		}
+		if (state.leader <= 0 || state.leader == facade.accountId) {
+			leaderNode = 0;
+			panel.ask(false);
+			return;
+		}
+		var node = trackLeaderNode();
 		var key = state.leader + ":" + node + ":" + presenceEpoch;
 		var current = facade.mainStateMachine.currentStateName;
 		var preserveRun = policy.preserveRestrictedRun(ctx.state.floor == null ? null : ctx.state.floor.map, current == "TownState", summary != null);
@@ -943,6 +969,12 @@ class Main extends Mod {
 				note("Auto follow: leader's presence " + (presenceEpoch != awaitEpoch ? "changed" : "unchanged") + " "
 					+ (Lib.getTimer() - awaitSince) + " ms after they left the results");
 			awaitEpoch = -1;
+			// A window open in town (the daily gift, settings) is finished first: joining under it leaves it
+			// registered on top of the run.
+			if (!inRun && townWindowOpen()) {
+				status = "Waiting for the open window to close";
+				return;
+			}
 			// A new leader move is never held back by the retry backoff of an earlier attempt.
 			if (Lib.getTimer() >= policy.nextAttempt || attemptEpoch != presenceEpoch) {
 				note(inRun ? ["Auto follow: leader left this dungeon, node " + node, "here node " + Std.int(currentNode), "moved " + leaderMovedSinceHere].join(" ")
@@ -984,8 +1016,7 @@ class Main extends Mod {
 				status = "Finish collecting your rewards";
 				return;
 			}
-			var layer:String = facade.menuNavigationController.getTopUILayer();
-			if (current == "TownState" && (layer != null && (layer.indexOf("POPUP") >= 0 || layer == "SETTINGS_MENU")))
+			if (current == "TownState" && townWindowOpen())
 				return;
 			status = "Joining leader...";
 			requestJoin(false);

@@ -82,6 +82,13 @@ Upgrading from the previous mod ID: disable or remove the old Party Time Auto Ga
 - After an ERROR 105 the join is tried again every 2 seconds (at once when the leader's presence changes) for up to 10 seconds, without any popup. Only then the "Could not join the leader's game" message appears.
 - Other failed joins are retried quietly 3 times, 2 seconds apart, first. Only then the popup appears, saying how long and how many tries it could not join for, with the last error.
 
+## Changes since 0.1.94
+
+- A leader who goes back into the same dungeon while you are still collecting the end-screen rewards is now followed. Before, the mod could miss that move and stay on the results screen.
+- Joining from Town now waits for an open window (the daily gift, Settings) to close first, so the window is not left on top of the run.
+- On the results screen, each change of what the mod waits for is written to the log, to make a stuck report easy to read.
+- Marked for DRH 18 to 20.
+
 ## License and credits
 
 Licensed under GPL-3.0; see [LICENSE](LICENSE).
