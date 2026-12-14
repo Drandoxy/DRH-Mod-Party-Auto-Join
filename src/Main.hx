@@ -631,16 +631,17 @@ class Main extends Mod {
 		}
 		// Arrived, but the leader is not in this instance: they restarted or moved while this
 		// client was loading. End the join so following can act on it, at once if their
-		// presence changed meanwhile, otherwise after the normal arrival grace.
+		// presence changed meanwhile or this client arrived only to the results screen (the
+		// leader finished before it loaded), otherwise after the normal arrival grace.
 		if (joining
 			&& joinEnteredLoading
 			&& facade.mainStateMachine.currentStateName == "RunState"
-			&& summary == null
 			&& here(state.leader) == null) {
 			if (joinArrivedAt < 0)
 				joinArrivedAt = now;
-			if (movedDuringJoin || floorSettled && now - joinArrivedAt >= 1000 || now - joinArrivedAt >= 6000) {
-				note(["Auto follow: arrived without the leader", "movedDuringJoin " + movedDuringJoin, "after " + Std.int(now - joinArrivedAt) + " ms"].join(" "));
+			if (movedDuringJoin || summary != null || floorSettled && now - joinArrivedAt >= 1000 || now - joinArrivedAt >= 6000) {
+				note(["Auto follow: arrived without the leader", "movedDuringJoin " + movedDuringJoin, "results " + (summary != null),
+					"after " + Std.int(now - joinArrivedAt) + " ms"].join(" "));
 				joining = false;
 				targetId = 0;
 				joinArrivedAt = -1;
