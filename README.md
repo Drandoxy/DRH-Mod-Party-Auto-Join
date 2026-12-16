@@ -93,6 +93,10 @@ Upgrading from the previous mod ID: disable or remove the old Party Time Auto Ga
 
 - A join that loads so slowly that the leader has already finished the dungeon, landing you on its results screen, no longer leaves the mod waiting forever: the join ends there, and the mod follows the leader to Town or into their next game once the rewards are done.
 
+## Changes since 0.1.98
+
+- Works on DRH 18 to 21.
+
 ## License and credits
 
 Licensed under GPL-3.0; see [LICENSE](LICENSE).
