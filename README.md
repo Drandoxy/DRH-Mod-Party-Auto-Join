@@ -10,10 +10,10 @@ Automatically join your chosen leader's game wherever they are, whenever joining
 - **Auto follow everywhere** (Settings > Mods, default off): follows the leader on its own, with no prompts. After a floor has loaded the other players, a leader who is not in your dungeon is followed right away, into another dungeon, a new run of the same dungeon, or Town (Town needs one second of Town presence, because a restart passes through Town briefly). Leaving forfeits unclaimed loot, so following waits until the end-screen rewards are finished. Ultimate Rampage runs are never left early.
 - **Wait in current dungeon** (Settings > Mods, default off): stay in your current dungeon while your leader is away. In a live dungeon the mod never takes you out, even if the leader goes offline, returns to Town or starts another dungeon. End-screen and Town joining work as usual. **Turn it on** to finish your run when your leader leaves early. **Leave it off** to always stay with your leader. Ignored while Auto follow everywhere is on (you always follow); no effect for the leader.
 - **Retry failed joins automatically** (Settings > Mods, default off): retries a failed join by itself (5 s, then up to 60 s) instead of asking "Retry joining?".
-- **Leader offline:** an offline leader is never followed. The mod does not take you out of your dungeon or end screen and does not try to join; it waits. When the leader is online again, following resumes on its own.
+- **Leader offline:** an offline leader is never followed. You stay in your dungeon or end screen, and following resumes on its own when the leader is online again.
 - **No weapon equipped:** the game does not let a hero without a weapon enter a dungeon. The mod then shows one notice instead of retrying, and follows again as soon as a weapon is equipped.
 - **Pause Auto Join** returns to manual mode.
-- **Replays:** while Dungeon Replay Cinema plays a replay, the mod waits, and goes on when you are back in Town.
+- **Replays:** the mod waits while Dungeon Replay Cinema plays one.
 - **Ctrl+Shift+P** pauses and hides the panel, stopping background work. Press again to show it in **manual mode**. Your roster and leader are kept.
 
 Hold a row for half a second to drag it. Town and dungeon positions save separately. Rows show friend status, or hero health/mana when playing together. No party invitations are sent. Between stages, recent companions keep their last hero display for up to five seconds while loading; if they have not arrived by then, their row turns grey.
@@ -22,7 +22,7 @@ The game does not expose dungeon instance IDs, so a new run of the same dungeon 
 
 ### Compatibility
 
-Works alongside [Auto Dungeon / Loot Manager](https://github.com/Drandoxy/DRH-Mod-Auto-Dungeon-Loot-Manager); neither mod replaces the other. While automatically following a leader, Party Auto Join pauses only the manager's automatic Next/Restart actions. Loot collection and animation skipping remain active, and the manager's saved settings are preserved. Returning to manual mode restores normal manager behavior. Use Auto Dungeon / Loot Manager 0.2.35 or later. Both mods can be enabled together; the manager is optional.
+Works alongside [Auto Dungeon / Loot Manager](https://github.com/Drandoxy/DRH-Mod-Auto-Dungeon-Loot-Manager); neither mod replaces the other. While automatically following a leader, Party Auto Join pauses only the manager's automatic Next/Restart actions. Loot collection and animation skipping remain active, and the manager's saved settings are preserved. Returning to manual mode restores normal manager behavior. Use version 0.2.35 or later; the manager is optional.
 <!-- /drh:show -->
 
 Upgrading from the previous mod ID: disable or remove the old Party Time Auto Game Joiner copy to avoid running both. Existing party preferences are copied on first launch when available.
