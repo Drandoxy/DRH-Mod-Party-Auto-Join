@@ -388,7 +388,8 @@ class Main extends Mod {
 	function friend(id:Int):FriendInfo {
 		if (facade == null || facade.dbAccountInfo == null)
 			return null;
-		return facade.dbAccountInfo.friendInfos.itemFor(id);
+		// Not in the friends list: itemFor gives an object that is not null and has no functions
+		return Std.downcast((facade.dbAccountInfo.friendInfos.itemFor(id) : Dynamic), FriendInfo);
 	}
 
 	function addMember(value:Dynamic):Void {
