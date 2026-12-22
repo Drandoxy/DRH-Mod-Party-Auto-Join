@@ -120,6 +120,9 @@ class Main extends Mod {
 	var status = "";
 	var resultsStatus = "";
 
+	/** Dungeon Replay Cinema shows a recorded dungeon: nothing in it is a real run to join, leave or wait for. */
+	var replaying = false;
+
 	override public function init(context:Context):Void {
 		ctx = context;
 		waitInDungeon = ctx.settings.flag("waitInDungeon", "Wait in current dungeon",
@@ -159,6 +162,32 @@ class Main extends Mod {
 			pauseAutoJoin();
 		}
 		ctx.core.overlay.addEventListener(Event.ENTER_FRAME, frame);
+		facade.eventManager.addEventListener("DUNGEON_REPLAY_CINEMA_STATE", replayChanged);
+	}
+
+	/** A replay starts ("start", still in town) or is over ("end", its dungeon has closed). */
+	function replayChanged(event:openfl.events.DataEvent):Void {
+		replaying = event.data == "start";
+		if (!replaying) {
+			// Back in town follows: taken as a new arrival, so following goes on from the leader's place then
+			lastScene = "";
+			return;
+		}
+		if (startupPopup != null) {
+			startupDetails = null;
+			startupPopup.destroy();
+			startupPopup = null;
+			// Not answered: it is asked again after the replay
+			startupPromptNode = 0;
+			startupNeedsApproval = true;
+			startupDeclined = false;
+		}
+		updateMarker(false, Lib.getTimer());
+		if (panel != null) {
+			panel.ask(false);
+			panel.closeMenu();
+			panel.visible = false;
+		}
 	}
 
 	function createFriendButtons():Void {
@@ -236,7 +265,7 @@ class Main extends Mod {
 				errorHook.restore();
 		}));
 		subscriptions.push(ctx.core.onObjectReady(function(o) {
-			if (Std.isOfType(o, DistributedDungeonSummary)) {
+			if (!replaying && Std.isOfType(o, DistributedDungeonSummary)) {
 				resultDepartures.clear();
 				summary = o;
 				rewardHoldDone = false;
@@ -560,7 +589,7 @@ class Main extends Mod {
 	}
 
 	function frame(event:Event):Void {
-		if (!state.shown || addButton == null)
+		if (replaying || !state.shown || addButton == null)
 			return;
 		// Empty roster: only discover native friend buttons; no presence polling,
 		// game-object watchers, portraits, panel animations or asset bundles.
@@ -760,6 +789,8 @@ class Main extends Mod {
 	}
 
 	function poll(force:Bool):Void {
+		if (replaying)
+			return;
 		var waitHere = waitInDungeon != null && waitInDungeon.value;
 		var followingEverywhere = leaveWithLeader != null && leaveWithLeader.value && state.leader > 0 && state.leader != facade.accountId;
 		if (FollowPolicy.waitingCurrent(facade.mainStateMachine.currentStateName == "RunState", waitHere, summary != null, followingEverywhere)) {
@@ -1173,7 +1204,7 @@ class Main extends Mod {
 	}
 
 	function requestJoin(confirmed:Bool):Void {
-		if (holdForRewards())
+		if (replaying || holdForRewards())
 			return;
 		if (manualOnly
 			|| startupNeedsApproval
@@ -1415,6 +1446,8 @@ class Main extends Mod {
 		if (art != null)
 			art.destroy();
 		ctx.core.overlay.removeEventListener(Event.ENTER_FRAME, frame);
+		if (facade != null)
+			facade.eventManager.removeEventListener("DUNGEON_REPLAY_CINEMA_STATE", replayChanged);
 		for (s in subscriptions)
 			s.cancel();
 		subscriptions = [];

@@ -13,6 +13,7 @@ Automatically join your chosen leader's game wherever they are, whenever joining
 - **Leader offline:** an offline leader is never followed. The mod does not take you out of your dungeon or end screen and does not try to join; it waits. When the leader is online again, following resumes on its own.
 - **No weapon equipped:** the game does not let a hero without a weapon enter a dungeon. The mod then shows one notice instead of retrying, and follows again as soon as a weapon is equipped.
 - **Pause Auto Join** returns to manual mode.
+- **Replays:** while Dungeon Replay Cinema plays a replay, the mod waits, and goes on when you are back in Town.
 - **Ctrl+Shift+P** pauses and hides the panel, stopping background work. Press again to show it in **manual mode**. Your roster and leader are kept.
 
 Hold a row for half a second to drag it. Town and dungeon positions save separately. Rows show friend status, or hero health/mana when playing together. No party invitations are sent. Between stages, recent companions keep their last hero display for up to five seconds while loading; if they have not arrived by then, their row turns grey.
