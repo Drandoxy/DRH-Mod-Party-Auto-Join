@@ -224,7 +224,7 @@ class Main extends Mod {
 			return;
 		if (noticePopup != null)
 			noticePopup.destroy();
-		noticePopup = new PartyDialog(ctx, "Party Time", message, null, null, function() {
+		noticePopup = new PartyDialog(ctx, "Party Auto Join", message, null, null, function() {
 			noticePopup = null;
 		});
 	}
@@ -928,7 +928,7 @@ class Main extends Mod {
 
 				startupPromptNode = node;
 				var startupQuestion:String = leaderReturnedPrompt ? "Your leader is online again. Join them?" : "Start automatically joining your leader?";
-				startupPopup = new PartyDialog(ctx, "Party Time", startupQuestion, startupDetails, function() {
+				startupPopup = new PartyDialog(ctx, "Party Auto Join", startupQuestion, startupDetails, function() {
 					respond(true);
 				}, function() {
 					respond(false);
